@@ -13,6 +13,44 @@ dependencies = [
     "multidict>=6.7.1",
     "aiohttp>=3.13.5",
 ]
+keywords = [
+    "sse",
+    "server-sent-events",
+    "eventsource",
+    "event-stream",
+    "asyncio",
+    "aiohttp",
+    "streaming",
+]
+# No License :: classifier: with the license expression above, PEP 639 forbids
+# one. The Python versions and operating systems are the ones CI builds wheels
+# for and tests.
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Framework :: AsyncIO",
+    "Framework :: aiohttp",
+    "Intended Audience :: Developers",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Cython",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Programming Language :: Python :: Implementation :: CPython",
+    "Topic :: Internet :: WWW/HTTP",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://github.com/jmapy/aiosse"
+Documentation = "https://github.com/jmapy/aiosse#api"
+Source = "https://github.com/jmapy/aiosse"
+Issues = "https://github.com/jmapy/aiosse/issues"
 
 [tool.ruff]
 lint.select = ["ALL"]

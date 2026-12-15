@@ -183,14 +183,17 @@ given stream.
 
 ## License
 
-aiosse is released under the [MIT License](LICENSE). Copyright (c) 2026 Nathan
-Zilora.
+aiosse is released under the
+[MIT License](https://github.com/jmapy/aiosse/blob/main/LICENSE). Copyright
+(c) 2026 Nathan Zilora.
 
 ## Contributing
 
-Bug reports and pull requests are welcome: open an issue or a pull request on
-GitHub. A pull request needs CI to pass, which includes every test at 100% line
-and branch coverage, so a change comes with tests for what it adds.
+Bug reports and pull requests are welcome: open an
+[issue](https://github.com/jmapy/aiosse/issues) or a
+[pull request](https://github.com/jmapy/aiosse/pulls) on GitHub. A pull
+request needs CI to pass, which includes every test at 100% line and branch
+coverage, so a change comes with tests for what it adds.
 
 ### Setting up
 
