@@ -1,6 +1,6 @@
 [project]
 name = "aiosse"
-version = "0.1.3"
+version = "1.0.0"
 description = "Asyncio Server-Sent Events client on aiohttp, with a Cython parser"
 readme = "README.md"
 license = "MIT"
