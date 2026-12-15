@@ -1,0 +1,72 @@
+# Builds aiosse's sdist, and its compiled wheels for each CPython that
+# requires-python allows: for Linux, manylinux (glibc distributions such as
+# Debian, Ubuntu, Fedora and RHEL) and musllinux (Alpine), on x86_64 and
+# aarch64; for macOS, on x86_64 and arm64; and for Windows, on AMD64 and ARM64.
+# Which wheels cibuildwheel builds, and how, is set in [tool.cibuildwheel] in
+# pyproject.toml. Called by ci.yml; test.yml then tests what this uploads.
+name: Build
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  sdist:
+    name: sdist
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          # Nothing worth caching for a build, and a cache shared with other
+          # refs could otherwise leak into what a tag releases
+          enable-cache: false
+      # The sdist, then a wheel built from it, so that a file missing from the
+      # sdist fails here rather than for whoever installs it
+      - run: uv build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-sdist
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  wheels:
+    name: wheels (${{ matrix.platform }})
+    runs-on: ${{ matrix.runs-on }}
+    timeout-minutes: 30
+    strategy:
+      # One platform failing doesn't stop the others, so a run shows them all
+      fail-fast: false
+      matrix:
+        include:
+          # manylinux and musllinux wheels, each built in its own container
+          - platform: linux-x86_64
+            runs-on: ubuntu-latest
+          - platform: linux-aarch64
+            runs-on: ubuntu-24.04-arm
+          # The last x86_64 macOS runner. Once it is retired, build these on
+          # macos-latest with CIBW_ARCHS_MACOS set to "x86_64 arm64" (and
+          # test them there too, under Rosetta 2, in test.yml).
+          - platform: macos-x86_64
+            runs-on: macos-15-intel
+          - platform: macos-arm64
+            runs-on: macos-latest
+          - platform: windows-amd64
+            runs-on: windows-latest
+          - platform: windows-arm64
+            runs-on: windows-11-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pypa/cibuildwheel@c00fd09edf27d24e38c7ca523f71e198115bee93 # v4.4.0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-wheels-${{ matrix.platform }}
+          path: wheelhouse/*.whl
+          if-no-files-found: error

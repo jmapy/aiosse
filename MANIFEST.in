@@ -1,0 +1,3 @@
+recursive-include src *.pyx
+# setuptools would take tests/test_*.py alone, without the fakes they import
+prune tests

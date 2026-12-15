@@ -1,0 +1,104 @@
+[project]
+name = "aiosse"
+version = "0.1.3"
+description = "Asyncio Server-Sent Events client on aiohttp, with a Cython parser"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Nathan Zilora", email = "njz@cvm.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "multidict>=6.7.1",
+    "aiohttp>=3.13.5",
+]
+
+[tool.ruff]
+lint.select = ["ALL"]
+lint.ignore = ["ISC003", "COM812", "D415", "D101", "D103", "D107", "D102", "PLR2004", "S101", "TD003", "FIX002", "FBT001", "RET504", "D203", "D212", "PLR0913", "PLR0917", "D100", "D104", "D105"]
+exclude = ["main.py"]
+
+[tool.ruff.lint.per-file-ignores]
+# CI's scripts stand alone (INP001), print what they do (T201) and run pip and
+# pytest (S603).
+".github/**" = ["INP001", "T201", "S603"]
+
+[tool.pyright]
+# The library and its tests
+include = ["src", "tests"]
+reportUninitializedInstanceVariable=false
+reportUnannotatedClassAttribute=false
+reportMissingTypeStubs=false
+reportImplicitStringConcatenation=false
+
+ignore = ["setup.py", "main.py"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Run in parallel on every core; `-n0` runs in this process, for a
+# debugger or a single test.
+addopts = ["-n", "auto"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.coverage.run]
+# The Python modules. The compiled parser (machine.pyx) is not measured: its
+# tests are in tests/test_parser*.py and tests/test_message_event.py.
+source = ["aiosse"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+
+[build-system]
+requires = ["setuptools>=82.0", "cython>=3.2.4"]
+build-backend = "setuptools.build_meta"
+
+[tool.cibuildwheel]
+# The wheels .github/workflows/build.yml makes: one for each CPython that
+# requires-python allows, on each platform the workflow runs on. Not the
+# free-threaded builds (cp314t, cp315t): the parser doesn't declare itself safe
+# without the GIL, so importing it would turn the GIL back on. Nor 32-bit
+# Windows. .github/workflows/test.yml tests them, each installed on its own.
+skip = ["cp3??t-*", "*-win32"]
+# Without the debug info Python's own build flags ask for, which is most of the
+# compiled parser's size on Linux. MSVC, on Windows, ignores CFLAGS and adds
+# none to begin with.
+environment = { CFLAGS = "-g0" }
+
+[tool.uv]
+# uv's defaults, plus the parser's source: `uv run` and `uv sync` rebuild the
+# extension when it changes, so tests never run against a stale build of it.
+cache-keys = [
+    { file = "pyproject.toml" },
+    { file = "setup.py" },
+    { file = "setup.cfg" },
+    { dir = "src" },
+    { file = "src/**/*.pyx" },
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[dependency-groups]
+# What the tests need: .github/workflows/test.yml installs it with each wheel
+test = [
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "pytest-xdist>=3.9.0",
+]
+dev = [
+    { include-group = "test" },
+    "basedpyright>=1.39.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.7",
+]
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.exclude-package-data]
+# The parser's Cython source, and the C generated from it, are for building it,
+# not running it: the sdist has them (see MANIFEST.in), the wheels don't.
+aiosse = ["*.c", "*.pyx"]

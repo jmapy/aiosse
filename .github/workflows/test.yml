@@ -1,0 +1,91 @@
+# Tests what build.yml built. The source gets ruff and basedpyright, and every
+# test with 100% line and branch coverage required: less fails the workflow,
+# and with it a release. Then each wheel is installed on its own, on the
+# platform it is for, and the whole suite runs against it. Called by ci.yml,
+# after build.yml.
+name: Test
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  coverage:
+    name: ruff, basedpyright, 100% coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          # A cache shared with other refs could otherwise leak into a release
+          enable-cache: false
+      # Python from .python-version, packages from uv.lock, and the parser
+      # compiled in place
+      - run: uv sync --locked
+      - run: uv run --locked ruff check .
+      - run: uv run --locked ruff format --check .
+      - run: uv run --locked basedpyright
+      # Coverage is of the Python modules; the compiled parser is tested, not
+      # measured (see [tool.coverage.run] in pyproject.toml)
+      - run: uv run --locked pytest --cov --cov-fail-under=100
+
+  wheels-linux:
+    name: wheel, ${{ matrix.image }} ${{ matrix.arch }}, Python ${{ matrix.python }}
+    runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each Python build.yml makes wheels for: those cibuildwheel knows of
+        # that requires-python allows
+        python: ["3.12", "3.13", "3.14", "3.15"]
+        arch: [x86_64, aarch64]
+        # The official Python images: Debian (slim) takes the manylinux wheel,
+        # Alpine the musllinux one
+        image: [slim, alpine]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-wheels-linux-${{ matrix.arch }}
+          path: wheelhouse
+      - name: Test the wheel in python:${{ matrix.python }}-${{ matrix.image }}
+        env:
+          IMAGE: python:${{ matrix.python }}-${{ matrix.image }}
+        run: >-
+          docker run --rm --volume "$PWD:/project" --workdir /project "$IMAGE"
+          python .github/scripts/test_wheel.py
+
+  wheels-macos-windows:
+    name: wheel, ${{ matrix.platform.name }}, Python ${{ matrix.python }}
+    runs-on: ${{ matrix.platform.runs-on }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13", "3.14", "3.15"]
+        platform:
+          - { name: macos-x86_64, runs-on: macos-15-intel, arch: x64 }
+          - { name: macos-arm64, runs-on: macos-latest, arch: arm64 }
+          - { name: windows-amd64, runs-on: windows-latest, arch: x64 }
+          - { name: windows-arm64, runs-on: windows-11-arm, arch: arm64 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-wheels-${{ matrix.platform.name }}
+          path: wheelhouse
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+          architecture: ${{ matrix.platform.arch }}
+      - run: python .github/scripts/test_wheel.py

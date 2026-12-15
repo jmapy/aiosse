@@ -1,0 +1,23 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+wheelhouse/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Cython Files
+src/**/*.c
+src/**/*.so
+
+# Nix and direnv
+.direnv/
+result
+
+# Coverage
+.coverage
+.coverage.*
